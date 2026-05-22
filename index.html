@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Endowment Projection Calculator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      :root {
+        --bg: #f6f7fb;
+        --card: #ffffff;
+        --text: #101828;
+        --muted: #667085;
+        --border: #e4e7ec;
+        --accent: #2563eb;
+        --accent-soft: #eff6ff;
+        --danger: #b42318;
+        --success: #027a48;
+        --shadow: 0 18px 45px rgba(16, 24, 40, 0.08);
+        --radius: 18px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      .page {
+        width: min(1440px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 32px 0 48px;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 1.4fr 0.9fr;
+        gap: 24px;
+        align-items: stretch;
+        margin-bottom: 24px;
+      }
+
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+      }
+
+      .intro {
+        padding: 30px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        border-radius: 999px;
+        padding: 7px 12px;
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 18px;
+      }
+
+      h1 {
+        margin: 0 0 12px;
+        font-size: clamp(30px, 4vw, 52px);
+        line-height: 1.02;
+        letter-spacing: -0.04em;
+      }
+
+      .subtitle {
+        margin: 0;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.6;
+        max-width: 850px;
+      }
+
+      .quick-summary {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        padding: 20px;
+      }
+
+      .metric {
+        padding: 18px;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: #fff;
+      }
+
+      .metric .label {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 8px;
+      }
+
+      .metric .value {
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+      }
+
+      .metric .hint {
+        margin-top: 5px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .controls {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(130px, 1fr));
+        gap: 16px;
+        padding: 22px;
+        margin-bottom: 24px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      label {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 700;
+      }
+
+      input,
+      select {
+        width: 100%;
+        border: 1px solid var(--border);
+        background: #fff;
+        border-radius: 12px;
+        padding: 12px 12px;
+        font-size: 15px;
+        outline: none;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+
+      input:focus,
+      select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+      }
+
+      .button-row {
+        display: flex;
+        gap: 10px;
+        align-items: end;
+      }
+
+      button {
+        border: 0;
+        border-radius: 12px;
+        padding: 12px 14px;
+        cursor: pointer;
+        font-weight: 800;
+        background: var(--accent);
+        color: white;
+        transition:
+          transform 0.15s,
+          opacity 0.15s;
+        width: 100%;
+      }
+
+      button.secondary {
+        background: #f2f4f7;
+        color: #344054;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        opacity: 0.92;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        margin-bottom: 24px;
+      }
+
+      .section-head {
+        padding: 20px 22px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+      }
+
+      h2 {
+        margin: 0;
+        font-size: 19px;
+        letter-spacing: -0.02em;
+      }
+
+      .section-desc {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .chart-wrap {
+        padding: 16px 22px 22px;
+        height: 390px;
+      }
+
+      .rates {
+        padding: 18px 22px 22px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+
+      .rate-card {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 14px;
+        background: #fcfcfd;
+      }
+
+      .rate-card strong {
+        display: block;
+        font-size: 20px;
+        margin-bottom: 4px;
+      }
+
+      .rate-card span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .table-panel {
+        overflow: hidden;
+      }
+
+      .table-wrap {
+        overflow: auto;
+        max-height: 620px;
+        margin-top: 12px;
+        border-top: 1px solid var(--border);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1050px;
+        font-size: 14px;
+      }
+
+      th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #f9fafb;
+        color: #475467;
+        text-align: right;
+        padding: 13px 14px;
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      th:first-child,
+      td:first-child {
+        text-align: left;
+        font-weight: 800;
+      }
+
+      td {
+        padding: 13px 14px;
+        border-bottom: 1px solid var(--border);
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      tbody tr:hover {
+        background: #f9fafb;
+      }
+
+      .positive {
+        color: var(--success);
+        font-weight: 700;
+      }
+
+      .negative {
+        color: var(--danger);
+        font-weight: 700;
+      }
+
+      .note {
+        padding: 16px 22px 22px;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      @media (max-width: 1100px) {
+        .hero,
+        .grid .quick-summary {
+          grid-template-columns: 1fr;
+        }
+
+        .controls {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      @media (max-width: 720px) {
+        .page {
+          width: min(100% - 20px, 1440px);
+          padding-top: 18px;
+        }
+
+        .controls,
+        .quick-summary,
+        .rates {
+          grid-template-columns: 1fr;
+        }
+
+        .intro {
+          padding: 22px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section class="hero">
+        <div class="panel intro">
+          <div class="eyebrow">Endowment Forecast Calculator</div>
+          <h1>Compare withdrawal strategy over time.</h1>
+          <p class="subtitle">
+            This calculator projects an endowment from 2026 to 2046 using annual
+            earnings, new gifts, inflation impact, and a customizable withdrawal
+            schedule. The default model uses 6% in 2026, 5.5% in 2027, 5% in
+            2028, then 4.5% each year through 2046.
+          </p>
+        </div>
+
+        <div class="panel quick-summary">
+          <div class="metric">
+            <div class="label">Final Balance</div>
+            <div class="value" id="finalBalance">$0</div>
+            <div class="hint">Projected endowment value in 2046</div>
+          </div>
+          <div class="metric">
+            <div class="label">Total Withdrawn</div>
+            <div class="value" id="totalWithdrawn">$0</div>
+            <div class="hint">Total dollars withdrawn over the projection</div>
+          </div>
+          <div class="metric">
+            <div class="label">Final Withdrawal</div>
+            <div class="value" id="finalWithdrawal">$0</div>
+            <div class="hint">Annual withdrawal amount in 2046</div>
+          </div>
+          <div class="metric">
+            <div class="label">Growth Multiple</div>
+            <div class="value" id="growthMultiple">0x</div>
+            <div class="hint">Final balance divided by starting balance</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel controls">
+        <div class="field">
+          <label for="startingBalance">Starting Balance</label>
+          <input
+            id="startingBalance"
+            type="number"
+            value="100000000"
+            step="1000000"
+          />
+        </div>
+        <div class="field">
+          <label for="startYear">Start Year</label>
+          <input id="startYear" type="number" value="2026" />
+        </div>
+        <div class="field">
+          <label for="endYear">End Year</label>
+          <input id="endYear" type="number" value="2046" />
+        </div>
+        <div class="field">
+          <label for="earningsRate">Annual Earnings %</label>
+          <input id="earningsRate" type="number" value="8" step="0.1" />
+        </div>
+        <div class="field">
+          <label for="inflationRate">Inflation Impact %</label>
+          <input id="inflationRate" type="number" value="3" step="0.1" />
+        </div>
+        <div class="field">
+          <label for="newGifts">Annual New Gifts</label>
+          <input id="newGifts" type="number" value="1000000" step="100000" />
+        </div>
+
+        <div class="field">
+          <label for="rate1">Year 1 Withdrawal %</label>
+          <input id="rate1" type="number" value="6" step="0.1" />
+        </div>
+        <div class="field">
+          <label for="rate2">Year 2 Withdrawal %</label>
+          <input id="rate2" type="number" value="5.5" step="0.1" />
+        </div>
+        <div class="field">
+          <label for="rate3">Year 3 Withdrawal %</label>
+          <input id="rate3" type="number" value="5" step="0.1" />
+        </div>
+        <div class="field">
+          <label for="rateRest">Remaining Years %</label>
+          <input id="rateRest" type="number" value="4.5" step="0.1" />
+        </div>
+        <div class="field">
+          <label for="giftScenario">Gift Scenario</label>
+          <select id="giftScenario">
+            <option value="1000000" selected>$1M per year</option>
+            <option value="2000000">$2M per year</option>
+            <option value="custom">Use custom value above</option>
+          </select>
+        </div>
+        <div class="button-row">
+          <button id="resetBtn" class="secondary">Reset Defaults</button>
+        </div>
+      </section>
+
+      <section class="grid">
+        <div class="panel">
+          <div class="section-head">
+            <div>
+              <h2>Projected Ending Balance</h2>
+              <p class="section-desc">
+                Shows the effect of compounding after earnings, gifts, inflation
+                impact, and withdrawals.
+              </p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="balanceChart"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="section-head">
+            <div>
+              <h2>Annual Withdrawal Amount</h2>
+              <p class="section-desc">
+                Even with a lower withdrawal rate later, the dollar amount can
+                rise if the endowment base grows.
+              </p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="withdrawalChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <div>
+            <h2>Current Withdrawal Schedule</h2>
+            <p class="section-desc">
+              Edit these values above to instantly update the model.
+            </p>
+          </div>
+        </div>
+        <div class="rates">
+          <div class="rate-card">
+            <strong id="rateCard1">6%</strong><span>Year 1</span>
+          </div>
+          <div class="rate-card">
+            <strong id="rateCard2">5.5%</strong><span>Year 2</span>
+          </div>
+          <div class="rate-card">
+            <strong id="rateCard3">5%</strong><span>Year 3</span>
+          </div>
+          <div class="rate-card">
+            <strong id="rateCardRest">4.5%</strong><span>Remaining years</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel table-panel" style="margin-top: 24px">
+        <div class="section-head">
+          <div>
+            <h2>Year-by-Year Projection Table</h2>
+            <p class="section-desc">
+              All values update automatically when assumptions are changed.
+            </p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th>Beginning Balance</th>
+                <th>Earnings</th>
+                <th>New Gifts</th>
+                <th>Inflation Impact</th>
+                <th>Withdrawal Rate</th>
+                <th>Withdrawal Amount</th>
+                <th>Ending Balance</th>
+              </tr>
+            </thead>
+            <tbody id="projectionBody"></tbody>
+          </table>
+        </div>
+        <div class="note">
+          Formula used each year: ending balance = beginning balance + earnings
+          + new gifts - inflation impact - withdrawal amount. Inflation is
+          treated as a negative drag on the endowment. Withdrawal amount is
+          calculated from the beginning balance for that year.
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const inputs = {
+        startingBalance: document.getElementById("startingBalance"),
+        startYear: document.getElementById("startYear"),
+        endYear: document.getElementById("endYear"),
+        earningsRate: document.getElementById("earningsRate"),
+        inflationRate: document.getElementById("inflationRate"),
+        newGifts: document.getElementById("newGifts"),
+        rate1: document.getElementById("rate1"),
+        rate2: document.getElementById("rate2"),
+        rate3: document.getElementById("rate3"),
+        rateRest: document.getElementById("rateRest"),
+        giftScenario: document.getElementById("giftScenario"),
+      };
+
+      const money = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: 0,
+      });
+
+      let balanceChart;
+      let withdrawalChart;
+
+      function getNumber(input, fallback = 0) {
+        const value = Number(input.value);
+        return Number.isFinite(value) ? value : fallback;
+      }
+
+      function withdrawalRateForIndex(index) {
+        if (index === 0) return getNumber(inputs.rate1) / 100;
+        if (index === 1) return getNumber(inputs.rate2) / 100;
+        if (index === 2) return getNumber(inputs.rate3) / 100;
+        return getNumber(inputs.rateRest) / 100;
+      }
+
+      function calculateProjection() {
+        const startYear = getNumber(inputs.startYear, 2026);
+        const endYear = getNumber(inputs.endYear, 2046);
+        const earningsRate = getNumber(inputs.earningsRate, 8) / 100;
+        const inflationRate = getNumber(inputs.inflationRate, 3) / 100;
+        const gifts = getNumber(inputs.newGifts, 1000000);
+        let beginningBalance = getNumber(inputs.startingBalance, 100000000);
+
+        const rows = [];
+
+        for (let year = startYear; year <= endYear; year++) {
+          const index = year - startYear;
+          const withdrawalRate = withdrawalRateForIndex(index);
+          const earnings = beginningBalance * earningsRate;
+          const inflationImpact = beginningBalance * inflationRate;
+          const withdrawalAmount = beginningBalance * withdrawalRate;
+          const endingBalance =
+            beginningBalance +
+            earnings +
+            gifts -
+            inflationImpact -
+            withdrawalAmount;
+
+          rows.push({
+            year,
+            beginningBalance,
+            earnings,
+            gifts,
+            inflationImpact,
+            withdrawalRate,
+            withdrawalAmount,
+            endingBalance,
+          });
+
+          beginningBalance = endingBalance;
+        }
+
+        return rows;
+      }
+
+      function renderTable(rows) {
+        const tbody = document.getElementById("projectionBody");
+        tbody.innerHTML = rows
+          .map(
+            (row) => `
+        <tr>
+          <td>${row.year}</td>
+          <td>${money.format(row.beginningBalance)}</td>
+          <td class="positive">${money.format(row.earnings)}</td>
+          <td class="positive">${money.format(row.gifts)}</td>
+          <td class="negative">-${money.format(row.inflationImpact).replace("$", "")}</td>
+          <td>${(row.withdrawalRate * 100).toFixed(1)}%</td>
+          <td class="negative">-${money.format(row.withdrawalAmount).replace("$", "")}</td>
+          <td>${money.format(row.endingBalance)}</td>
+        </tr>
+      `,
+          )
+          .join("");
+      }
+
+      function renderSummary(rows) {
+        const first = rows[0];
+        const last = rows[rows.length - 1];
+        const totalWithdrawn = rows.reduce(
+          (sum, row) => sum + row.withdrawalAmount,
+          0,
+        );
+        const growthMultiple = last.endingBalance / first.beginningBalance;
+
+        document.getElementById("finalBalance").textContent = money.format(
+          last.endingBalance,
+        );
+        document.getElementById("totalWithdrawn").textContent =
+          money.format(totalWithdrawn);
+        document.getElementById("finalWithdrawal").textContent = money.format(
+          last.withdrawalAmount,
+        );
+        document.getElementById("growthMultiple").textContent =
+          `${growthMultiple.toFixed(2)}x`;
+
+        document.getElementById("rateCard1").textContent =
+          `${getNumber(inputs.rate1).toFixed(1)}%`;
+        document.getElementById("rateCard2").textContent =
+          `${getNumber(inputs.rate2).toFixed(1)}%`;
+        document.getElementById("rateCard3").textContent =
+          `${getNumber(inputs.rate3).toFixed(1)}%`;
+        document.getElementById("rateCardRest").textContent =
+          `${getNumber(inputs.rateRest).toFixed(1)}%`;
+      }
+
+      function renderCharts(rows) {
+        const labels = rows.map((row) => row.year);
+        const balances = rows.map((row) => row.endingBalance);
+        const withdrawals = rows.map((row) => row.withdrawalAmount);
+
+        if (balanceChart) balanceChart.destroy();
+        if (withdrawalChart) withdrawalChart.destroy();
+
+        const chartOptions = {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: "index",
+            intersect: false,
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (context) => money.format(context.parsed.y),
+              },
+            },
+          },
+          scales: {
+            y: {
+              ticks: {
+                callback: (value) => `$${Math.round(value / 1000000)}M`,
+              },
+              grid: { color: "#eef2f6" },
+            },
+            x: {
+              grid: { display: false },
+            },
+          },
+        };
+
+        balanceChart = new Chart(document.getElementById("balanceChart"), {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              {
+                data: balances,
+                borderWidth: 3,
+                tension: 0.35,
+                pointRadius: 3,
+                fill: false,
+              },
+            ],
+          },
+          options: chartOptions,
+        });
+
+        withdrawalChart = new Chart(
+          document.getElementById("withdrawalChart"),
+          {
+            type: "bar",
+            data: {
+              labels,
+              datasets: [
+                {
+                  data: withdrawals,
+                  borderRadius: 8,
+                },
+              ],
+            },
+            options: chartOptions,
+          },
+        );
+      }
+
+      function update() {
+        const rows = calculateProjection();
+        if (!rows.length) return;
+        renderSummary(rows);
+        renderTable(rows);
+        renderCharts(rows);
+      }
+
+      function resetDefaults() {
+        inputs.startingBalance.value = 100000000;
+        inputs.startYear.value = 2026;
+        inputs.endYear.value = 2046;
+        inputs.earningsRate.value = 8;
+        inputs.inflationRate.value = 3;
+        inputs.newGifts.value = 1000000;
+        inputs.rate1.value = 6;
+        inputs.rate2.value = 5.5;
+        inputs.rate3.value = 5;
+        inputs.rateRest.value = 4.5;
+        inputs.giftScenario.value = 1000000;
+        update();
+      }
+
+      Object.values(inputs).forEach((input) => {
+        input.addEventListener("input", (event) => {
+          if (event.target.id === "giftScenario") {
+            if (event.target.value !== "custom") {
+              inputs.newGifts.value = event.target.value;
+            }
+          }
+          update();
+        });
+      });
+
+      document
+        .getElementById("resetBtn")
+        .addEventListener("click", resetDefaults);
+
+      update();
+    </script>
+  </body>
+</html>
